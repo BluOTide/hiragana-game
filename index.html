@@ -7,7 +7,8 @@
     <style>
         :root {
             --space-bg: #0b0c10;
-            --asteroid: #c5c6c7;
+            --asteroid: #1f2833;
+            --asteroid-border: #66fcf1;
             --laser: #00ff41;
             --text-main: #66fcf1;
             --text-sub: #45a29e;
@@ -49,51 +50,79 @@
         #score-display span { color: var(--score); }
         #lives-display span { color: var(--game-over); }
 
-        /* Game Elements */
+        /* Asteroids */
         .asteroid {
             position: absolute;
-            width: 80px;
-            height: 80px;
+            width: 75px;
+            height: 75px;
             background-color: var(--asteroid);
+            border: 3px solid var(--asteroid-border);
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 3rem;
+            font-size: 2.8rem;
             font-weight: bold;
-            color: #000;
-            box-shadow: 0 0 15px rgba(197, 198, 199, 0.6);
+            color: #ffffff;
+            box-shadow: 0 0 15px rgba(102, 252, 241, 0.4);
             transform: translateY(0);
         }
 
-        .laser {
+        /* Visible Glowing Laser */
+        .laser-beam {
             position: absolute;
-            width: 4px;
-            height: 20px;
-            background-color: var(--laser);
-            box-shadow: 0 0 10px var(--laser);
-            bottom: 60px; /* Position above turret */
-            border-radius: 2px;
+            width: 6px;
+            background: linear-gradient(to top, #00ff41, #ffffff);
+            box-shadow: 0 0 12px #00ff41, 0 0 20px #00ff41;
+            border-radius: 3px;
+            z-index: 50;
+            pointer-events: none;
         }
 
-        #turret {
+        /* Cool Pixel/Vector Spaceship */
+        #spaceship {
             position: absolute;
-            bottom: 10px;
+            bottom: 15px;
             left: 50%;
             transform: translateX(-50%);
-            width: 60px;
-            height: 40px;
-            background-color: var(--text-sub);
-            border-top-left-radius: 20px;
-            border-top-right-radius: 20px;
-            z-index: 10;
+            width: 50px;
+            height: 60px;
+            z-index: 60;
+            transition: left 0.15s ease-out; /* Smooth movement when shooting */
+        }
+
+        /* Spaceship Body Parts (SVG Vector) */
+        .ship-body {
+            width: 100%;
+            height: 100%;
+            fill: #45a29e;
+            stroke: #66fcf1;
+            stroke-width: 2;
+        }
+
+        /* Thruster Flame */
+        .thruster {
+            position: absolute;
+            bottom: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 14px;
+            height: 16px;
+            background: linear-gradient(to bottom, #f7b733, #dc3545);
+            clip-path: polygon(0 0, 100% 0, 50% 100%);
+            animation: flicker 0.1s infinite alternate;
+        }
+
+        @keyframes flicker {
+            0% { height: 12px; opacity: 0.8; }
+            100% { height: 18px; opacity: 1; }
         }
 
         /* Start / Game Over Screen */
         #screen-overlay {
             position: absolute;
             top: 0; left: 0; width: 100%; height: 100%;
-            background-color: rgba(0, 0, 0, 0.85);
+            background-color: rgba(0, 0, 0, 0.88);
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -103,19 +132,19 @@
         }
 
         #screen-overlay h1 {
-            font-size: 4rem;
+            font-size: 3.5rem;
             margin-bottom: 10px;
-            text-shadow: 0 0 10px var(--text-main);
+            text-shadow: 0 0 12px var(--text-main);
         }
 
         #screen-overlay p {
-            font-size: 1.5rem;
+            font-size: 1.3rem;
             color: var(--text-sub);
             margin-bottom: 30px;
         }
 
         #final-score {
-            font-size: 2.5rem;
+            font-size: 2.2rem;
             color: var(--score);
             display: none;
             margin-bottom: 20px;
@@ -123,7 +152,7 @@
 
         #start-button {
             padding: 15px 40px;
-            font-size: 1.5rem;
+            font-size: 1.4rem;
             background-color: transparent;
             color: var(--text-main);
             border: 2px solid var(--text-main);
@@ -137,7 +166,6 @@
             color: var(--space-bg);
             box-shadow: 0 0 20px var(--text-main);
         }
-
     </style>
 </head>
 <body>
@@ -150,13 +178,24 @@
             <div id="lives-display">LIVES: <span id="lives">❤❤❤</span></div>
         </div>
 
-        <!-- Turret -->
-        <div id="turret"></div>
+        <!-- Spaceship -->
+        <div id="spaceship">
+            <svg class="ship-body" viewBox="0 0 50 60">
+                <!-- Main Hull -->
+                <polygon points="25,2 5,45 15,55 35,55 45,45" fill="#1f2833" stroke="#66fcf1" stroke-width="2"/>
+                <!-- Wings -->
+                <polygon points="5,45 0,58 15,52" fill="#45a29e"/>
+                <polygon points="45,45 50,58 35,52" fill="#45a29e"/>
+                <!-- Cockpit -->
+                <polygon points="25,12 18,32 32,32" fill="#66fcf1"/>
+            </svg>
+            <div class="thruster"></div>
+        </div>
 
-        <!-- Game Over / Start Screen -->
+        <!-- Overlay Screen -->
         <div id="screen-overlay">
             <h1 id="screen-title">HIRAGANA<br>INVADERS</h1>
-            <p id="screen-subtitle">Type the falling characters to destroy the asteroids.</p>
+            <p id="screen-subtitle">Type the target Hiragana key to blast asteroids!</p>
             <div id="final-score">FINAL SCORE: <span id="end-score">0</span></div>
             <button id="start-button" onclick="startGame()">START GAME</button>
         </div>
@@ -164,7 +203,7 @@
     </div>
 
     <script>
-        // Direct JIS Keyboard layout mapping (QWERTY key -> Hiragana)
+        // Exact JIS Keyboard Mapping (Fixed 'a' -> 'ち')
         const jisMap = {
             'q': 'た', 'w': 'て', 'e': 'い', 'r': 'す', 't': 'か', 'y': 'ん', 'u': 'な', 'i': 'に', 'o': 'ら', 'p': 'せ',
             'a': 'ち', 's': 'と', 'd': 'し', 'f': 'は', 'g': 'き', 'h': 'く', 'j': 'ま', 'k': 'の', 'l': 'り',
@@ -173,18 +212,14 @@
             ' ': ' '
         };
 
-        // Available pool of Hiragana (Lessons 1-4 from previous project)
         const kanaPool = ['あ','い','う','え','お','か','き','く','け','こ','さ','し','す','せ','そ','た','ち','つ','て','と','ん'];
 
-        // Game State Variables
         let score = 0;
         let lives = 3;
         let gameActive = false;
         let gameLoopInterval = null;
         let spawnInterval = null;
-        let currentLevel = 1;
-        let baseSpawnSpeed = 3000; // ms
-        let activeAsteroids = []; // Array of DOM objects
+        let activeAsteroids = [];
 
         const gameContainer = document.getElementById('game-container');
         const scoreDisplay = document.getElementById('score');
@@ -195,27 +230,31 @@
         const screenTitle = document.getElementById('screen-title');
         const screenSubtitle = document.getElementById('screen-subtitle');
         const startButton = document.getElementById('start-button');
-        const turret = document.getElementById('turret');
+        const spaceship = document.getElementById('spaceship');
 
         function startGame() {
-            // Reset state
             score = 0;
             lives = 3;
             gameActive = true;
-            currentLevel = 1;
             activeAsteroids = [];
             
-            // Clean up any old game elements
-            const existingAsteroids = document.querySelectorAll('.asteroid, .laser');
-            existingAsteroids.forEach(el => el.remove());
+            document.querySelectorAll('.asteroid, .laser-beam').forEach(el => el.remove());
 
-            // Update UI
             scoreDisplay.innerText = score;
             updateLivesDisplay();
             screenOverlay.style.display = 'none';
 
-            // Start Loops
-            startGameLoops();
+            // Center spaceship initially
+            spaceship.style.left = '50%';
+
+            clearInterval(gameLoopInterval);
+            clearInterval(spawnInterval);
+
+            // Movement loop
+            gameLoopInterval = setInterval(moveAsteroids, 40);
+            
+            // Spawn loop
+            spawnInterval = setInterval(spawnAsteroid, 2500);
         }
 
         function gameOver() {
@@ -223,31 +262,12 @@
             clearInterval(gameLoopInterval);
             clearInterval(spawnInterval);
 
-            // Update Screen Overlay
             screenTitle.innerText = "GAME OVER";
-            screenSubtitle.innerText = "The asteroid hit Earth!";
+            screenSubtitle.innerText = "An asteroid hit your shield!";
             endScoreDisplay.innerText = score;
             finalScoreDisplay.style.display = 'block';
             startButton.innerText = "PLAY AGAIN";
             screenOverlay.style.display = 'flex';
-        }
-
-        function startGameLoops() {
-            // 1. Move Asteroids Loop
-            gameLoopInterval = setInterval(() => {
-                moveAsteroids();
-                checkLevelProgression();
-            }, 50); // Fast interval for movement
-
-            // 2. Spawn Asteroids Loop
-            adjustSpawnInterval();
-        }
-
-        function adjustSpawnInterval() {
-            clearInterval(spawnInterval);
-            // Spawn faster as score increases
-            const currentSpawnRate = Math.max(500, baseSpawnSpeed - (score * 2));
-            spawnInterval = setInterval(spawnAsteroid, currentSpawnRate);
         }
 
         function spawnAsteroid() {
@@ -259,14 +279,13 @@
             asteroid.className = 'asteroid';
             asteroid.innerText = kana;
             
-            // Random horizontal position (with padding)
             const padding = 100;
             const xPos = Math.random() * (window.innerWidth - padding * 2) + padding;
             asteroid.style.left = `${xPos}px`;
-            asteroid.style.top = '-100px'; // Spawn above screen
+            asteroid.style.top = '-80px';
 
             asteroid.dataset.kana = kana;
-            asteroid.dataset.speed = Math.random() * (1.5 + (currentLevel * 0.2)) + 0.5; // Level increases min speed
+            asteroid.dataset.speed = (Math.random() * 1.5 + 1.2).toFixed(2);
 
             gameContainer.appendChild(asteroid);
             activeAsteroids.push(asteroid);
@@ -274,15 +293,15 @@
 
         function moveAsteroids() {
             activeAsteroids.forEach((asteroid, index) => {
-                let currentTop = parseFloat(asteroid.style.top);
+                let currentTop = parseFloat(asteroid.style.top) || -80;
                 currentTop += parseFloat(asteroid.dataset.speed);
                 asteroid.style.top = `${currentTop}px`;
 
-                // Check collision with "bottom" (Turret level)
-                if (currentTop > window.innerHeight - 80) {
+                // Reached bottom
+                if (currentTop > window.innerHeight - 90) {
                     loseLife();
                     asteroid.remove();
-                    activeAsteroids.splice(index, 1); // Remove from tracking array
+                    activeAsteroids.splice(index, 1);
                 }
             });
         }
@@ -290,115 +309,88 @@
         function loseLife() {
             lives--;
             updateLivesDisplay();
-            flashScreen();
-            if (lives <= 0) {
-                gameOver();
-            }
+            gameContainer.style.boxShadow = "inset 0 0 50px #dc3545";
+            setTimeout(() => gameContainer.style.boxShadow = "none", 200);
+
+            if (lives <= 0) gameOver();
         }
 
         function updateLivesDisplay() {
-            let lifeIcons = "";
-            for (let i = 0; i < lives; i++) lifeIcons += "❤";
-            livesDisplay.innerText = lifeIcons;
+            let icons = "";
+            for (let i = 0; i < lives; i++) icons += "❤";
+            livesDisplay.innerText = icons;
         }
 
-        function checkLevelProgression() {
-            // Dummy logic: every 500 points increase level
-            const newLevel = Math.floor(score / 500) + 1;
-            if (newLevel > currentLevel) {
-                currentLevel = newLevel;
-                adjustSpawnInterval();
-            }
-        }
-
-        function flashScreen() {
-            // Flash game container red quickly
-            gameContainer.style.boxShadow = "inset 0 0 50px #dc3545";
-            setTimeout(() => gameContainer.style.boxShadow = "none", 150);
-        }
-
-        // Input Handling
+        // Key Input Event Handler
         window.addEventListener('keydown', (e) => {
             if (!gameActive) return;
 
+            // Convert input to lowercase to reliably catch 'a' / 'A'
             const key = e.key.toLowerCase();
             const typedKana = jisMap[key];
 
             if (!typedKana) return;
 
-            // Find the lowest asteroid matching the typed character
-            let lowestAsteroid = null;
-            let lowestTop = -1;
+            // Find lowest asteroid matching typed Kana
+            let targetAsteroid = null;
+            let lowestTop = -999;
             let targetIndex = -1;
 
             activeAsteroids.forEach((asteroid, index) => {
                 if (asteroid.dataset.kana === typedKana) {
-                    const currentTop = parseFloat(asteroid.style.top);
-                    if (currentTop > lowestTop) {
-                        lowestTop = currentTop;
-                        lowestAsteroid = asteroid;
+                    const top = parseFloat(asteroid.style.top);
+                    if (top > lowestTop) {
+                        lowestTop = top;
+                        targetAsteroid = asteroid;
                         targetIndex = index;
                     }
                 }
             });
 
-            if (lowestAsteroid) {
-                fireLaser(lowestAsteroid, targetIndex);
+            if (targetAsteroid && targetIndex !== -1) {
+                shootLaser(targetAsteroid, targetIndex);
             }
         });
 
-        function fireLaser(targetAsteroid, index) {
-            const turretRect = turret.getBoundingClientRect();
-            const startX = turretRect.left + (turretRect.width / 2) - 2;
-
-            const laser = document.createElement('div');
-            laser.className = 'laser';
-            laser.style.left = `${startX}px`;
-            
-            // Determine animation path (from turret to asteroid center)
+        function shootLaser(targetAsteroid, index) {
             const asteroidRect = targetAsteroid.getBoundingClientRect();
-            const endX = asteroidRect.left + (asteroidRect.width / 2) - 2;
-            const endY = asteroidRect.top + (asteroidRect.height / 2);
-            
-            gameContainer.appendChild(laser);
+            const targetX = asteroidRect.left + (asteroidRect.width / 2);
+            const targetY = asteroidRect.top + (asteroidRect.height / 2);
 
-            // Animate laser movement
-            const animation = laser.animate([
-                { left: `${startX}px`, bottom: '60px' }, // Start above turret
-                { left: `${endX}px`, top: `${endY}px`, bottom: 'auto' } // End at asteroid center
-            ], {
-                duration: 150, // Fast shot
-                easing: 'linear'
-            });
+            // 1. Move spaceship horizontally under target asteroid
+            spaceship.style.left = `${targetX}px`;
 
-            animation.onfinish = () => {
-                laser.remove();
+            // 2. Create visible beam element
+            const shipRect = spaceship.getBoundingClientRect();
+            const startX = shipRect.left + (shipRect.width / 2);
+            const startY = shipRect.top;
+
+            const beam = document.createElement('div');
+            beam.className = 'laser-beam';
+            beam.style.left = `${startX - 3}px`;
+            beam.style.top = `${targetY}px`;
+            beam.style.height = `${startY - targetY}px`;
+
+            gameContainer.appendChild(beam);
+
+            // Quick laser flash animation
+            setTimeout(() => {
+                beam.remove();
+
+                // Destroy asteroid
+                targetAsteroid.style.backgroundColor = '#00ff41';
+                targetAsteroid.style.color = '#000000';
                 
-                // Explode asteroid (simple flash/remove)
-                targetAsteroid.style.backgroundColor = 'var(--correct)'; // Optional color change on hit
-                flashScore();
-                targetAsteroid.remove();
-                
-                // Score depends on speed and level
-                const speed = parseFloat(targetAsteroid.dataset.speed);
-                score += Math.round(10 * speed * currentLevel); 
+                setTimeout(() => {
+                    targetAsteroid.remove();
+                }, 60);
+
+                score += 50;
                 scoreDisplay.innerText = score;
 
-                activeAsteroids.splice(index, 1); // Remove from tracking
-            };
+                activeAsteroids.splice(index, 1);
+            }, 90);
         }
-
-        function flashScore() {
-            scoreDisplay.style.color = "var(--laser)";
-            setTimeout(() => scoreDisplay.style.color = "var(--score)", 150);
-        }
-
-        // Basic resize handler to keep track of screen edges
-        window.addEventListener('resize', () => {
-             // You might need to handle this for moving elements during resize, 
-             // but this is a decent simplified version.
-        });
-
     </script>
 </body>
 </html>
